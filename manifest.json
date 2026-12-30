@@ -2528,6 +2528,42 @@
         "RemoteSha.Version": "3.0.3"
       }
     },
+    "writexl": {
+      "Source": "CRAN",
+      "Repository": "https://cran.rstudio.com",
+      "description": {
+        "Package": "writexl",
+        "Type": "Package",
+        "Title": "Export Data Frames to Excel 'xlsx' Format",
+        "Version": "2.0.1",
+        "Authors@R": "c(\n    person(\"Jeroen\", \"Ooms\", role = \"aut\", comment = c(ORCID = \"0000-0002-4035-0289\")),\n    person(\"Bill\", \"Denney\", ,\"wdenney@humanpredictions.com\", role = c(\"aut\", \"cre\"),\n      comment = c(ORCID=\"0000-0002-5759-428X\")),\n    person(\"John McNamara\", role = \"cph\",\n      comment = \"Author of libxlsxwriter (see AUTHORS and COPYRIGHT files for details)\"))",
+        "Description": "Zero-dependency data frame to xlsx exporter based on 'libxlsxwriter'\n    <https://libxlsxwriter.github.io>. Fast and no Java or Excel required.",
+        "License": "BSD_2_clause + file LICENSE",
+        "Copyright": "Jeroen Ooms. For copyright notices of bundled third-party\ncode (libxlsxwriter and dependencies), see COPYRIGHT.",
+        "Encoding": "UTF-8",
+        "URL": "https://ropensci.r-universe.dev/writexl\nhttps://docs.ropensci.org/writexl/",
+        "BugReports": "https://github.com/ropensci/writexl/issues",
+        "Suggests": "grDevices, graphics, spelling, readxl, nycflights13, testthat\n(>= 3.2.0), xml2, bit64, knitr, rmarkdown",
+        "VignetteBuilder": "knitr",
+        "Language": "en-US",
+        "SystemRequirements": "zlib",
+        "Config/testthat/edition": "3",
+        "Config/roxygen2/version": "8.1.0",
+        "NeedsCompilation": "yes",
+        "Packaged": "2026-08-20 23:16:54 UTC; bill",
+        "Author": "Jeroen Ooms [aut] (ORCID: <https://orcid.org/0000-0002-4035-0289>),\n  Bill Denney [aut, cre] (ORCID: <https://orcid.org/0000-0002-5759-428X>),\n  John McNamara [cph] (Author of libxlsxwriter (see AUTHORS and COPYRIGHT\n    files for details))",
+        "Maintainer": "Bill Denney <wdenney@humanpredictions.com>",
+        "Repository": "CRAN",
+        "Date/Publication": "2026-08-21 13:10:02 UTC",
+        "Built": "R 4.6.2; x86_64-w64-mingw32; 2026-12-27 02:36:39 UTC; windows",
+        "Archs": "x64",
+        "RemoteType": "standard",
+        "RemotePkgRef": "writexl",
+        "RemoteRef": "writexl",
+        "RemoteRepos": "https://cran.rstudio.com",
+        "RemoteSha.Version": "2.0.1"
+      }
+    },
     "xfun": {
       "Source": "CRAN",
       "Repository": "https://cran.rstudio.com",
@@ -2664,40 +2700,43 @@
       "checksum": "3c31e5059a9c32801442806633e962be"
     },
     "app.R": {
-      "checksum": "1d24a348fe054048806963db71fcc0e0"
+      "checksum": "8e7acb55fa0757073fe449a006aacb20"
+    },
+    "inventory_planning.R": {
+      "checksum": "59f9ffb3a78a95100135baca91179ce1"
     },
     "R/aggregate_planning.R": {
-      "checksum": "fd773f017b6fc866f53a2734d235120a"
+      "checksum": "0a01388f7d7f30927d3d2f2d58c57b4b"
     },
     "R/arima_method.R": {
-      "checksum": "00d8ca8cd76bd709ec997e650808664e"
+      "checksum": "4368aff98ccba33ba1234747f5c4ce0b"
     },
     "R/exponential_smoothing.R": {
-      "checksum": "1073b194106c6a827851fbefe9c019dd"
+      "checksum": "9adbac24926221e8b00065d811db7ac2"
     },
     "R/facility_app.R": {
-      "checksum": "1fc170f9e1d987c13953773b624f187a"
+      "checksum": "064f8bc14059c902c9be87a7c72756c0"
     },
     "R/holt_method.R": {
-      "checksum": "a46282a5a89fca565d1b98673b70caaa"
+      "checksum": "dca255aaebe7c1361ded2ca79aea0383"
+    },
+    "R/inventory_planning.R": {
+      "checksum": "59f9ffb3a78a95100135baca91179ce1"
     },
     "R/moving_average.R": {
       "checksum": "72893fafd8dad4593686a9a4aed164cd"
     },
-    "R/ogrenme.R": {
-      "checksum": "706fd21bbcc5d6f0665828865b87b628"
-    },
     "R/seasonal_decomposition.R": {
-      "checksum": "710255a99a34f03c183616f59f2f3e3d"
+      "checksum": "b77f91dec2259fd6c0762923407561ef"
     },
     "R/seasonal_stationary.R": {
-      "checksum": "c4a322216514a8001bb321198a6afce0"
+      "checksum": "bd11e7858cdbc728e1e24e8f1a28cded"
     },
     "R/weighted_moving_average.R": {
-      "checksum": "8f54a84f303246c09878a59c5b4cea07"
+      "checksum": "4f4d1164aff24e5b7c4a7d4586eb1a8b"
     },
     "R/winters_method.R": {
-      "checksum": "455037b8485de4a4ef3809482d6999a1"
+      "checksum": "a65712e5cd461690f92b494921ce551c"
     },
     "README.md": {
       "checksum": "b080e1275a9fc5c9523dcc678507e8ef"
