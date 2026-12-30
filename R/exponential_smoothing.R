@@ -161,3 +161,4 @@ exponential_smoothing_server <- function(id) {
     })
   })
 }
+

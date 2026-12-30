@@ -191,13 +191,11 @@ solve_transportation <- function(df, W0, I0, I_end, K, costs, ot_pct = 25, sub_c
   ot_cap  <- reg_cap * (ot_pct / 100)
   sub_vec <- rep(sub_cap, n)
   
-  # Build sources: 3 sources per period (Reg, OT, Sub)
   n_src <- 3 * n
   src_period <- rep(1:n, each = 3)
   src_type   <- rep(c("Regular", "Overtime", "Subcontract"), times = n)
   src_cap    <- as.numeric(rbind(reg_cap, ot_cap, sub_vec))
   
-  # Cost matrix (rows = sources, cols = n demand periods)
   M <- 1e9
   cost_mat <- matrix(M, nrow = n_src, ncol = n)
   for (s in 1:n_src) {
@@ -216,7 +214,6 @@ solve_transportation <- function(df, W0, I0, I_end, K, costs, ot_pct = 25, sub_c
   rem_dem <- nd
   
   if (method == "nwc") {
-    # North-West Corner (respecting no-backorder j >= i)
     for (j in 1:n) {
       for (s in 1:n_src) {
         if (rem_dem[j] <= 1e-9) break
@@ -229,7 +226,6 @@ solve_transportation <- function(df, W0, I0, I_end, K, costs, ot_pct = 25, sub_c
       }
     }
   } else {
-    # Optimal (Cheapest Cell First)
     cells <- expand.grid(s = 1:n_src, j = 1:n)
     cells$cost <- mapply(function(s, j) cost_mat[s, j], cells$s, cells$j)
     cells <- cells[cells$cost < M, ]
@@ -248,7 +244,6 @@ solve_transportation <- function(df, W0, I0, I_end, K, costs, ot_pct = 25, sub_c
   
   feasible <- all(rem_dem <= 1e-5)
   
-  # Summarize by period
   reg_p <- numeric(n); ot_p <- numeric(n); sub_p <- numeric(n); inv <- numeric(n)
   c_hold <- 0
   for (s in 1:n_src) {
@@ -291,199 +286,194 @@ solve_transportation <- function(df, W0, I0, I_end, K, costs, ot_pct = 25, sub_c
   list(feasible = feasible, plan = plan_df, costs = cost_df, total_prod = reg_p + ot_p + sub_p)
 }
 
-# --- UI ---
-ui <- page_navbar(
-  title = "Production Planning App",
-  theme = bs_theme(version = 5, bootswatch = "flatly"),
+# --- UI MENU ---
+agg_menu <- nav_menu(
+  title = "Aggregate Planning",
   
-  nav_menu(
-    title = "Aggregate Planning",
-    
-    # TAB 1: Data & Parameters
-    nav_panel(
-      title = "1. Data & Parameters",
-      layout_sidebar(
-        sidebar = sidebar(
-          width = 350,
-          h5("Upload Data (Excel or CSV)"),
-          fileInput("file_upload", "Columns: Period, Demand, WorkingDays", accept = c(".csv", ".xlsx", ".xls")),
-          helpText("Double-click on Period names in the table to edit them."),
-          hr(),
-          h5("Plant Parameters"),
-          numericInput("W0", "Starting Workforce (W0)", value = 100, min = 0),
-          numericInput("I0", "Starting Inventory (I0)", value = 500, min = 0),
-          numericInput("I_end", "Ending Inventory Target", value = 600, min = 0),
-          hr(),
-          h5("Productivity (K: units/worker/day)"),
-          radioButtons("k_mode", "Input Mode:", choices = c("Direct Entry" = "direct", "Compute from Past Data" = "past")),
-          conditionalPanel(
-            condition = "input.k_mode == 'direct'",
-            numericInput("K_direct", "K Value", value = 0.1465, min = 0.0001, step = 0.01)
-          ),
-          conditionalPanel(
-            condition = "input.k_mode == 'past'",
-            numericInput("past_units", "Past Units Produced", value = 20000, min = 1),
-            numericInput("past_workers", "Past Number of Workers", value = 100, min = 1),
-            numericInput("past_days", "Past Working Days", value = 250, min = 1),
-            verbatimTextOutput("k_computed_text")
-          )
+  # TAB 1: Data & Parameters
+  nav_panel(
+    title = "1. Data & Parameters",
+    layout_sidebar(
+      sidebar = sidebar(
+        width = 350,
+        h5("Upload Data (Excel or CSV)"),
+        fileInput("file_upload", "Columns: Period, Demand, WorkingDays", accept = c(".csv", ".xlsx", ".xls")),
+        helpText("Double-click on Period names in the table to edit them."),
+        hr(),
+        h5("Plant Parameters"),
+        numericInput("W0", "Starting Workforce (W0)", value = 100, min = 0),
+        numericInput("I0", "Starting Inventory (I0)", value = 500, min = 0),
+        numericInput("I_end", "Ending Inventory Target", value = 600, min = 0),
+        hr(),
+        h5("Productivity (K: units/worker/day)"),
+        radioButtons("k_mode", "Input Mode:", choices = c("Direct Entry" = "direct", "Compute from Past Data" = "past")),
+        conditionalPanel(
+          condition = "input.k_mode == 'direct'",
+          numericInput("K_direct", "K Value", value = 0.1465, min = 0.0001, step = 0.01)
         ),
-        card(
-          card_header("Demand & Working Days Data (Editable Period Names)"),
-          DTOutput("data_table")
-        ),
-        card(
-          card_header("Cost Parameters ($)"),
-          layout_columns(
-            numericInput("c_hire", "Hiring Cost ($/worker)", value = 500, min = 0),
-            numericInput("c_fire", "Firing Cost ($/worker)", value = 1000, min = 0),
-            numericInput("c_hold", "Holding Cost ($/unit/period)", value = 80, min = 0),
-            numericInput("c_reg",  "Regular Time Cost ($/unit)", value = 100, min = 0),
-            numericInput("c_ot",   "Overtime Cost ($/unit)", value = 150, min = 0),
-            numericInput("c_sub",  "Subcontracting Cost ($/unit)", value = 180, min = 0)
-          )
+        conditionalPanel(
+          condition = "input.k_mode == 'past'",
+          numericInput("past_units", "Past Units Produced", value = 20000, min = 1),
+          numericInput("past_workers", "Past Number of Workers", value = 100, min = 1),
+          numericInput("past_days", "Past Working Days", value = 250, min = 1),
+          verbatimTextOutput("k_computed_text")
         )
-      )
-    ),
-    
-    # TAB 2: Heuristic Plans
-    nav_panel(
-      title = "2. Heuristic Plans",
-      layout_sidebar(
-        sidebar = sidebar(
-          radioButtons("heur_type", "Select Heuristic Plan:",
-                       choices = c("Zero-Inventory (Chase)" = "chase",
-                                   "Constant-Workforce (Level)" = "level",
-                                   "Mixed Plan" = "mixed")),
-          conditionalPanel(
-            condition = "input.heur_type == 'mixed'",
-            uiOutput("mixed_periods_ui")
-          )
-        ),
+      ),
+      card(
+        card_header("Demand & Working Days Data (Editable Period Names)"),
+        DTOutput("data_table")
+      ),
+      card(
+        card_header("Cost Parameters ($)"),
         layout_columns(
-          col_widths = c(6, 6),
-          card(
-            card_header("Original Plan (Fractional Workers Allowed)"),
-            DTOutput("heur_table_orig"),
-            br(),
-            tableOutput("heur_cost_orig")
-          ),
-          card(
-            card_header("Whole Workers Plan (Rounded Up)"),
-            DTOutput("heur_table_whole"),
-            br(),
-            tableOutput("heur_cost_whole")
-          )
-        ),
-        card(
-          card_header("Cumulative Production vs. Cumulative Net Demand"),
-          plotOutput("heur_plot", height = "350px")
+          numericInput("c_hire", "Hiring Cost ($/worker)", value = 500, min = 0),
+          numericInput("c_fire", "Firing Cost ($/worker)", value = 1000, min = 0),
+          numericInput("c_hold", "Holding Cost ($/unit/period)", value = 80, min = 0),
+          numericInput("c_reg",  "Regular Time Cost ($/unit)", value = 100, min = 0),
+          numericInput("c_ot",   "Overtime Cost ($/unit)", value = 150, min = 0),
+          numericInput("c_sub",  "Subcontracting Cost ($/unit)", value = 180, min = 0)
         )
       )
-    ),
-    
-    # TAB 3: Linear Programming
-    nav_panel(
-      title = "3. Linear Programming (LP)",
-      layout_sidebar(
-        sidebar = sidebar(
-          h5("LP Model Options"),
-          checkboxInput("lp_ot", "Allow Overtime", value = TRUE),
-          conditionalPanel(
-            condition = "input.lp_ot == true",
-            numericInput("lp_ot_pct", "Max Overtime (% of Regular Capacity)", value = 25, min = 0, max = 100)
-          ),
-          checkboxInput("lp_idle", "Allow Idle Time", value = TRUE),
-          checkboxInput("lp_sub", "Allow Subcontracting", value = TRUE)
-        ),
-        uiOutput("lp_status_ui"),
-        layout_columns(
-          col_widths = c(6, 6),
-          card(
-            card_header("Optimal LP Plan (Original)"),
-            DTOutput("lp_table_orig"),
-            br(),
-            tableOutput("lp_cost_orig")
-          ),
-          card(
-            card_header("Whole Workers LP Plan (Rounded Up)"),
-            DTOutput("lp_table_whole"),
-            br(),
-            tableOutput("lp_cost_whole")
-          )
+    )
+  ),
+  
+  # TAB 2: Heuristic Plans
+  nav_panel(
+    title = "2. Heuristic Plans",
+    layout_sidebar(
+      sidebar = sidebar(
+        radioButtons("heur_type", "Select Heuristic Plan:",
+                     choices = c("Zero-Inventory (Chase)" = "chase",
+                                 "Constant-Workforce (Level)" = "level",
+                                 "Mixed Plan" = "mixed")),
+        conditionalPanel(
+          condition = "input.heur_type == 'mixed'",
+          uiOutput("mixed_periods_ui")
+        )
+      ),
+      layout_columns(
+        col_widths = c(6, 6),
+        card(
+          card_header("Original Plan (Fractional Workers Allowed)"),
+          DTOutput("heur_table_orig"),
+          br(),
+          tableOutput("heur_cost_orig")
         ),
         card(
-          card_header("Cumulative Production vs. Cumulative Net Demand (LP)"),
-          plotOutput("lp_plot", height = "350px")
+          card_header("Whole Workers Plan (Rounded Up)"),
+          DTOutput("heur_table_whole"),
+          br(),
+          tableOutput("heur_cost_whole")
         )
+      ),
+      card(
+        card_header("Cumulative Production vs. Cumulative Net Demand"),
+        plotOutput("heur_plot", height = "350px")
       )
-    ),
-    
-    # TAB 4: Transportation Method
-    nav_panel(
-      title = "4. Transportation Method",
-      layout_sidebar(
-        sidebar = sidebar(
-          h5("Capacity Settings"),
-          numericInput("tr_ot_pct", "Max Overtime (% of Regular Capacity)", value = 25, min = 0, max = 100),
-          numericInput("tr_sub_cap", "Max Subcontracting per Period (Units)", value = 1000, min = 0)
+    )
+  ),
+  
+  # TAB 3: Linear Programming
+  nav_panel(
+    title = "3. Linear Programming (LP)",
+    layout_sidebar(
+      sidebar = sidebar(
+        h5("LP Model Options"),
+        checkboxInput("lp_ot", "Allow Overtime", value = TRUE),
+        conditionalPanel(
+          condition = "input.lp_ot == true",
+          numericInput("lp_ot_pct", "Max Overtime (% of Regular Capacity)", value = 25, min = 0, max = 100)
         ),
-        uiOutput("tr_status_ui"),
-        layout_columns(
-          col_widths = c(6, 6),
-          card(
-            card_header("North-West Corner (Starting Solution)"),
-            DTOutput("tr_table_nwc"),
-            br(),
-            tableOutput("tr_cost_nwc")
-          ),
-          card(
-            card_header("Optimal Solution (Cheapest Cell First)"),
-            DTOutput("tr_table_opt"),
-            br(),
-            tableOutput("tr_cost_opt")
-          )
+        checkboxInput("lp_idle", "Allow Idle Time", value = TRUE),
+        checkboxInput("lp_sub", "Allow Subcontracting", value = TRUE)
+      ),
+      uiOutput("lp_status_ui"),
+      layout_columns(
+        col_widths = c(6, 6),
+        card(
+          card_header("Optimal LP Plan (Original)"),
+          DTOutput("lp_table_orig"),
+          br(),
+          tableOutput("lp_cost_orig")
         ),
         card(
-          card_header("Cumulative Production vs. Cumulative Net Demand (Transportation)"),
-          plotOutput("tr_plot", height = "350px")
+          card_header("Whole Workers LP Plan (Rounded Up)"),
+          DTOutput("lp_table_whole"),
+          br(),
+          tableOutput("lp_cost_whole")
         )
+      ),
+      card(
+        card_header("Cumulative Production vs. Cumulative Net Demand (LP)"),
+        plotOutput("lp_plot", height = "350px")
       )
-    ),
-    
-    # TAB 5: Disaggregation (Square-Root Rule)
-    nav_panel(
-      title = "5. Disaggregation",
-      layout_sidebar(
-        sidebar = sidebar(
-          h5("Disaggregation Settings"),
-          selectInput("disagg_source", "Aggregate Plan to Disaggregate:",
-                      choices = c("Heuristic Plan (Current)" = "heur",
-                                  "Linear Programming (Optimal)" = "lp",
-                                  "Transportation (Optimal)" = "tr")),
-          helpText("Double-click cells in the Product Families table to edit Demand, Setup Cost (A), or Holding Cost (h)."),
-          actionButton("add_family", "Add Product Family", class = "btn-primary btn-sm"),
-          actionButton("rem_family", "Remove Last Family", class = "btn-outline-danger btn-sm")
+    )
+  ),
+  
+  # TAB 4: Transportation Method
+  nav_panel(
+    title = "4. Transportation Method",
+    layout_sidebar(
+      sidebar = sidebar(
+        h5("Capacity Settings"),
+        numericInput("tr_ot_pct", "Max Overtime (% of Regular Capacity)", value = 25, min = 0, max = 100),
+        numericInput("tr_sub_cap", "Max Subcontracting per Period (Units)", value = 1000, min = 0)
+      ),
+      uiOutput("tr_status_ui"),
+      layout_columns(
+        col_widths = c(6, 6),
+        card(
+          card_header("North-West Corner (Starting Solution)"),
+          DTOutput("tr_table_nwc"),
+          br(),
+          tableOutput("tr_cost_nwc")
         ),
         card(
-          card_header("Product Families Parameters & Square-Root Rule Weights"),
-          DTOutput("family_table")
-        ),
-        card(
-          card_header("Disaggregated Production Plan by Product Family"),
-          DTOutput("disagg_table")
-        ),
-        card(
-          card_header("Disaggregated Production Chart"),
-          plotOutput("disagg_plot", height = "350px")
+          card_header("Optimal Solution (Cheapest Cell First)"),
+          DTOutput("tr_table_opt"),
+          br(),
+          tableOutput("tr_cost_opt")
         )
+      ),
+      card(
+        card_header("Cumulative Production vs. Cumulative Net Demand (Transportation)"),
+        plotOutput("tr_plot", height = "350px")
+      )
+    )
+  ),
+  
+  # TAB 5: Disaggregation (Square-Root Rule)
+  nav_panel(
+    title = "5. Disaggregation",
+    layout_sidebar(
+      sidebar = sidebar(
+        h5("Disaggregation Settings"),
+        selectInput("disagg_source", "Aggregate Plan to Disaggregate:",
+                    choices = c("Heuristic Plan (Current)" = "heur",
+                                "Linear Programming (Optimal)" = "lp",
+                                "Transportation (Optimal)" = "tr")),
+        helpText("Double-click cells in the Product Families table to edit Demand, Setup Cost (A), or Holding Cost (h)."),
+        actionButton("add_family", "Add Product Family", class = "btn-primary btn-sm"),
+        actionButton("rem_family", "Remove Last Family", class = "btn-outline-danger btn-sm")
+      ),
+      card(
+        card_header("Product Families Parameters & Square-Root Rule Weights"),
+        DTOutput("family_table")
+      ),
+      card(
+        card_header("Disaggregated Production Plan by Product Family"),
+        DTOutput("disagg_table")
+      ),
+      card(
+        card_header("Disaggregated Production Chart"),
+        plotOutput("disagg_plot", height = "350px")
       )
     )
   )
 )
 
 # --- SERVER ---
-server <- function(input, output, session) {
+agg_server <- function(input, output, session) {
   
   rv <- reactiveValues(
     df = data.frame(
@@ -750,5 +740,3 @@ server <- function(input, output, session) {
       theme_minimal(base_size = 13)
   })
 }
-
-shinyApp(ui, server)

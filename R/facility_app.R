@@ -118,212 +118,203 @@ run_weiszfeld <- function(x, y, w, max_iter = 30, tol = 1e-4) {
   list(table = do.call(rbind, iters), opt_x = cx, opt_y = cy, opt_obj = calc_obj(cx, cy))
 }
 
-# --- UI ---
-ui <- page_navbar(
-  title = "Facility Layout & Location App",
-  theme = bs_theme(version = 5, bootswatch = "flatly"),
+# ==========================================
+# MENU 1: FACILITY LAYOUT
+# ==========================================
+fac_layout_menu <- nav_menu(
+  title = "Facility Layout",
   
-  # ==========================================
-  # MENU 1: FACILITY LAYOUT
-  # ==========================================
-  nav_menu(
-    title = "Facility Layout",
-    
-    nav_panel(
-      title = "1. From-to Chart",
-      layout_sidebar(
-        sidebar = sidebar(
-          numericInput("ft_n", "Number of Departments", value = 4, min = 2, max = 10),
-          numericInput("ft_unit_cost", "Cost per Unit Distance ($)", value = 2, min = 0.01, step = 0.5),
-          actionButton("ft_reset", "Reset Matrices", class = "btn-secondary btn-sm"),
-          hr(),
-          helpText("Double-click any cell in Trips or Distance matrices to edit values.")
-        ),
-        layout_columns(
-          col_widths = c(6, 6),
-          card(card_header("Trips Matrix (Editable)"), DTOutput("ft_trips_tbl")),
-          card(card_header("Distance Matrix (Editable)"), DTOutput("ft_dist_tbl"))
+  nav_panel(
+    title = "1. From-to Chart",
+    layout_sidebar(
+      sidebar = sidebar(
+        numericInput("ft_n", "Number of Departments", value = 4, min = 2, max = 10),
+        numericInput("ft_unit_cost", "Cost per Unit Distance ($)", value = 2, min = 0.01, step = 0.5),
+        actionButton("ft_reset", "Reset Matrices", class = "btn-secondary btn-sm"),
+        hr(),
+        helpText("Double-click any cell in Trips or Distance matrices to edit values.")
+      ),
+      layout_columns(
+        col_widths = c(6, 6),
+        card(card_header("Trips Matrix (Editable)"), DTOutput("ft_trips_tbl")),
+        card(card_header("Distance Matrix (Editable)"), DTOutput("ft_dist_tbl"))
+      ),
+      card(
+        card_header("Cost Matrix (Trips × Distance × Unit Cost) — Largest Cells Highlighted"),
+        DTOutput("ft_cost_tbl"),
+        br(),
+        h5(textOutput("ft_total_cost_txt"))
+      )
+    )
+  ),
+  
+  nav_panel(
+    title = "2. Assignment Model (Hungarian)",
+    layout_sidebar(
+      sidebar = sidebar(
+        numericInput("asg_m", "Number of Machines", value = 3, min = 2, max = 10),
+        numericInput("asg_l", "Number of Locations", value = 4, min = 2, max = 10),
+        actionButton("asg_reset", "Reset Cost Matrix", class = "btn-secondary btn-sm"),
+        hr(),
+        helpText("Double-click cells to edit costs. Type 'M' for disallowed pairs. Dummy machines are added automatically if Locations > Machines.")
+      ),
+      card(
+        card_header("Machine-to-Location Cost Matrix (Type 'M' if Not Allowed)"),
+        DTOutput("asg_input_tbl")
+      ),
+      card(
+        card_header("Optimal Assignment (Hungarian Method)"),
+        DTOutput("asg_result_tbl"),
+        br(),
+        h5(textOutput("asg_total_cost_txt"))
+      )
+    )
+  ),
+  
+  nav_panel(
+    title = "3. Pairwise Exchange (CRAFT)",
+    layout_sidebar(
+      sidebar = sidebar(
+        numericInput("cr_n", "Number of Departments", value = 4, min = 3, max = 8),
+        actionButton("cr_reset", "Reset CRAFT Data", class = "btn-secondary btn-sm"),
+        hr(),
+        helpText("Edit department centroids (X, Y) and Flow matrix. Minimizes Flow × Rectilinear Distance.")
+      ),
+      layout_columns(
+        col_widths = c(5, 7),
+        card(card_header("Initial Centroids (Editable)"), DTOutput("cr_coords_tbl")),
+        card(card_header("Flow Matrix (Editable)"), DTOutput("cr_flow_tbl"))
+      ),
+      card(
+        card_header("Iteration Details (All Candidate Pairwise Exchanges)"),
+        DTOutput("cr_iter_tbl")
+      ),
+      layout_columns(
+        col_widths = c(5, 7),
+        card(
+          card_header("Final Optimal Layout"),
+          DTOutput("cr_final_tbl"),
+          br(),
+          h5(textOutput("cr_final_cost_txt"))
         ),
         card(
-          card_header("Cost Matrix (Trips × Distance × Unit Cost) — Largest Cells Highlighted"),
-          DTOutput("ft_cost_tbl"),
-          br(),
-          h5(textOutput("ft_total_cost_txt"))
+          card_header("Final Department Centroids Plot"),
+          plotOutput("cr_plot", height = "300px")
         )
       )
-    ),
-    
-    nav_panel(
-      title = "2. Assignment Model (Hungarian)",
-      layout_sidebar(
-        sidebar = sidebar(
-          numericInput("asg_m", "Number of Machines", value = 3, min = 2, max = 10),
-          numericInput("asg_l", "Number of Locations", value = 4, min = 2, max = 10),
-          actionButton("asg_reset", "Reset Cost Matrix", class = "btn-secondary btn-sm"),
-          hr(),
-          helpText("Double-click cells to edit costs. Type 'M' for disallowed pairs. Dummy machines are added automatically if Locations > Machines.")
-        ),
-        card(
-          card_header("Machine-to-Location Cost Matrix (Type 'M' if Not Allowed)"),
-          DTOutput("asg_input_tbl")
-        ),
-        card(
-          card_header("Optimal Assignment (Hungarian Method)"),
-          DTOutput("asg_result_tbl"),
-          br(),
-          h5(textOutput("asg_total_cost_txt"))
+    )
+  )
+)
+
+# ==========================================
+# MENU 2: FACILITY LOCATION
+# ==========================================
+fac_location_menu <- nav_menu(
+  title = "Facility Location",
+  
+  nav_panel(
+    title = "1. Factor Rating & Break-Even",
+    navset_card_tab(
+      nav_panel(
+        title = "Weighted Factor Rating",
+        layout_sidebar(
+          sidebar = sidebar(
+            helpText("Double-click cells to edit Factor names, Weights, or Site Scores."),
+            actionButton("wfr_add_fac", "Add Factor", class = "btn-primary btn-sm"),
+            actionButton("wfr_rem_fac", "Remove Last Factor", class = "btn-outline-danger btn-sm")
+          ),
+          card(card_header("Factors, Weights & Candidate Site Scores (Editable)"), DTOutput("wfr_input_tbl")),
+          card(card_header("Weighted Scores & Site Ranking"), DTOutput("wfr_rank_tbl"))
         )
-      )
-    ),
-    
-    nav_panel(
-      title = "3. Pairwise Exchange (CRAFT)",
-      layout_sidebar(
-        sidebar = sidebar(
-          numericInput("cr_n", "Number of Departments", value = 4, min = 3, max = 8),
-          actionButton("cr_reset", "Reset CRAFT Data", class = "btn-secondary btn-sm"),
-          hr(),
-          helpText("Edit department centroids (X, Y) and Flow matrix. Minimizes Flow × Rectilinear Distance.")
-        ),
-        layout_columns(
-          col_widths = c(5, 7),
-          card(card_header("Initial Centroids (Editable)"), DTOutput("cr_coords_tbl")),
-          card(card_header("Flow Matrix (Editable)"), DTOutput("cr_flow_tbl"))
-        ),
-        card(
-          card_header("Iteration Details (All Candidate Pairwise Exchanges)"),
-          DTOutput("cr_iter_tbl")
-        ),
-        layout_columns(
-          col_widths = c(5, 7),
-          card(
-            card_header("Final Optimal Layout"),
-            DTOutput("cr_final_tbl"),
-            br(),
-            h5(textOutput("cr_final_cost_txt"))
+      ),
+      nav_panel(
+        title = "Break-Even Analysis",
+        layout_sidebar(
+          sidebar = sidebar(
+            numericInput("be_vol", "Target Production Volume (Units)", value = 2500, min = 0, step = 100),
+            numericInput("be_max_vol", "Max Chart Volume", value = 6000, min = 100, step = 500),
+            helpText("Double-click FixedCost or VariableCost cells in the table to edit.")
+          ),
+          layout_columns(
+            col_widths = c(5, 7),
+            card(
+              card_header("Site Costs (Editable)"),
+              DTOutput("be_input_tbl"),
+              br(),
+              h5(textOutput("be_best_txt"))
+            ),
+            card(
+              card_header("Crossover Volumes"),
+              DTOutput("be_cross_tbl")
+            )
           ),
           card(
-            card_header("Final Department Centroids Plot"),
-            plotOutput("cr_plot", height = "300px")
+            card_header("Total Cost Lines (Break-Even Chart)"),
+            plotOutput("be_plot", height = "350px")
           )
         )
       )
     )
   ),
   
-  # ==========================================
-  # MENU 2: FACILITY LOCATION
-  # ==========================================
-  nav_menu(
-    title = "Facility Location",
-    
-    # SUB-MODULE 1: Weighted Factor Rating & Break-Even
-    nav_panel(
-      title = "1. Factor Rating & Break-Even",
-      navset_card_tab(
-        nav_panel(
-          title = "Weighted Factor Rating",
-          layout_sidebar(
-            sidebar = sidebar(
-              helpText("Double-click cells to edit Factor names, Weights, or Site Scores."),
-              actionButton("wfr_add_fac", "Add Factor", class = "btn-primary btn-sm"),
-              actionButton("wfr_rem_fac", "Remove Last Factor", class = "btn-outline-danger btn-sm")
-            ),
-            card(card_header("Factors, Weights & Candidate Site Scores (Editable)"), DTOutput("wfr_input_tbl")),
-            card(card_header("Weighted Scores & Site Ranking"), DTOutput("wfr_rank_tbl"))
-          )
+  nav_panel(
+    title = "2. Load-Distance & Centre of Gravity",
+    layout_sidebar(
+      sidebar = sidebar(
+        radioButtons("ld_metric", "Distance Metric:",
+                     choices = c("Rectilinear (Manhattan)" = "rectilinear",
+                                 "Euclidean (Straight-Line)" = "euclidean")),
+        hr(),
+        helpText("Double-click cells to edit Existing Points (X, Y, Load) or Candidate Sites (X, Y)."),
+        actionButton("ld_add_pt", "Add Existing Point", class = "btn-primary btn-sm"),
+        actionButton("ld_rem_pt", "Remove Last Point", class = "btn-outline-danger btn-sm")
+      ),
+      layout_columns(
+        col_widths = c(6, 6),
+        card(card_header("Existing Points & Loads (Editable)"), DTOutput("ld_pts_tbl")),
+        card(card_header("Candidate Sites (Editable)"), DTOutput("ld_cand_tbl"))
+      ),
+      layout_columns(
+        col_widths = c(5, 7),
+        card(
+          card_header("Load-Distance Scores & Centre of Gravity"),
+          h5(textOutput("ld_cog_txt")),
+          br(),
+          DTOutput("ld_res_tbl")
         ),
-        nav_panel(
-          title = "Break-Even Analysis",
-          layout_sidebar(
-            sidebar = sidebar(
-              numericInput("be_vol", "Target Production Volume (Units)", value = 2500, min = 0, step = 100),
-              numericInput("be_max_vol", "Max Chart Volume", value = 6000, min = 100, step = 500),
-              helpText("Double-click FixedCost or VariableCost cells in the table to edit.")
-            ),
-            layout_columns(
-              col_widths = c(5, 7),
-              card(
-                card_header("Site Costs (Editable)"),
-                DTOutput("be_input_tbl"),
-                br(),
-                h5(textOutput("be_best_txt"))
-              ),
-              card(
-                card_header("Crossover Volumes"),
-                DTOutput("be_cross_tbl")
-              )
-            ),
-            card(
-              card_header("Total Cost Lines (Break-Even Chart)"),
-              plotOutput("be_plot", height = "350px")
-            )
-          )
+        card(
+          card_header("Locations & Centre of Gravity Map"),
+          plotOutput("ld_plot", height = "330px")
         )
       )
-    ),
-    
-    # SUB-MODULE 2: Load-Distance & Centre of Gravity
-    nav_panel(
-      title = "2. Load-Distance & Centre of Gravity",
-      layout_sidebar(
-        sidebar = sidebar(
-          radioButtons("ld_metric", "Distance Metric:",
-                       choices = c("Rectilinear (Manhattan)" = "rectilinear",
-                                   "Euclidean (Straight-Line)" = "euclidean")),
-          hr(),
-          helpText("Double-click cells to edit Existing Points (X, Y, Load) or Candidate Sites (X, Y)."),
-          actionButton("ld_add_pt", "Add Existing Point", class = "btn-primary btn-sm"),
-          actionButton("ld_rem_pt", "Remove Last Point", class = "btn-outline-danger btn-sm")
-        ),
+    )
+  ),
+  
+  nav_panel(
+    title = "3. Single New Facility",
+    layout_sidebar(
+      sidebar = sidebar(
+        numericInput("snf_max_iter", "Weiszfeld Max Iterations", value = 25, min = 5, max = 100),
+        numericInput("snf_tol", "Convergence Tolerance", value = 0.001, min = 0.00001, step = 0.001),
+        hr(),
+        helpText("Uses the Existing Points & Loads table from the Load-Distance tab. You can also edit them directly below.")
+      ),
+      card(
+        card_header("Rectilinear Minisum — Weighted Median Rule"),
+        h5(textOutput("snf_rect_txt")),
         layout_columns(
           col_widths = c(6, 6),
-          card(card_header("Existing Points & Loads (Editable)"), DTOutput("ld_pts_tbl")),
-          card(card_header("Candidate Sites (Editable)"), DTOutput("ld_cand_tbl"))
-        ),
-        layout_columns(
-          col_widths = c(5, 7),
-          card(
-            card_header("Load-Distance Scores & Centre of Gravity"),
-            h5(textOutput("ld_cog_txt")),
-            br(),
-            DTOutput("ld_res_tbl")
-          ),
-          card(
-            card_header("Locations & Centre of Gravity Map"),
-            plotOutput("ld_plot", height = "330px")
-          )
+          card(card_header("Sorted X Coordinates & Cumulative Weights"), DTOutput("snf_med_x")),
+          card(card_header("Sorted Y Coordinates & Cumulative Weights"), DTOutput("snf_med_y"))
         )
-      )
-    ),
-    
-    # SUB-MODULE 3: Single New Facility
-    nav_panel(
-      title = "3. Single New Facility",
-      layout_sidebar(
-        sidebar = sidebar(
-          numericInput("snf_max_iter", "Weiszfeld Max Iterations", value = 25, min = 5, max = 100),
-          numericInput("snf_tol", "Convergence Tolerance", value = 0.001, min = 0.00001, step = 0.001),
-          hr(),
-          helpText("Uses the Existing Points & Loads table from the Load-Distance tab. You can also edit them directly below.")
-        ),
-        card(
-          card_header("Rectilinear Minisum — Weighted Median Rule"),
-          h5(textOutput("snf_rect_txt")),
-          layout_columns(
-            col_widths = c(6, 6),
-            card(card_header("Sorted X Coordinates & Cumulative Weights"), DTOutput("snf_med_x")),
-            card(card_header("Sorted Y Coordinates & Cumulative Weights"), DTOutput("snf_med_y"))
-          )
-        ),
-        card(
-          card_header("Euclidean Minisum — Iterative Weiszfeld Method (Started from Centre of Gravity)"),
-          h5(textOutput("snf_euc_txt")),
-          layout_columns(
-            col_widths = c(6, 6),
-            DTOutput("snf_weisz_tbl"),
-            plotOutput("snf_plot", height = "350px")
-          )
+      ),
+      card(
+        card_header("Euclidean Minisum — Iterative Weiszfeld Method (Started from Centre of Gravity)"),
+        h5(textOutput("snf_euc_txt")),
+        layout_columns(
+          col_widths = c(6, 6),
+          DTOutput("snf_weisz_tbl"),
+          plotOutput("snf_plot", height = "350px")
         )
       )
     )
@@ -331,11 +322,7 @@ ui <- page_navbar(
 )
 
 # --- SERVER ---
-server <- function(input, output, session) {
-  
-  # ==========================================
-  # FACILITY LAYOUT SERVERS
-  # ==========================================
+fac_server <- function(input, output, session) {
   
   # 1. From-to Chart
   ft_rv <- reactiveValues(
@@ -493,10 +480,6 @@ server <- function(input, output, session) {
       expand_limits(x = c(min(df$X) - 5, max(df$X) + 5), y = c(min(df$Y) - 5, max(df$Y) + 8)) +
       labs(x = "X Coordinate", y = "Y Coordinate") + theme_minimal(base_size = 13)
   })
-  
-  # ==========================================
-  # FACILITY LOCATION SERVERS
-  # ==========================================
   
   # 1A. Weighted Factor Rating
   wfr_rv <- reactiveValues(
@@ -675,7 +658,7 @@ server <- function(input, output, session) {
       labs(x = "X Coordinate", y = "Y Coordinate") + theme_minimal(base_size = 13)
   })
   
-  # 3. Single New Facility (Rectilinear Median & Weiszfeld Euclidean)
+  # 3. Single New Facility
   snf_rect <- reactive({
     p <- ld_rv$pts
     mx <- weighted_median_info(p$Point, p$X, p$Load)
@@ -715,5 +698,3 @@ server <- function(input, output, session) {
       labs(x = "X Coordinate", y = "Y Coordinate", color = "Solutions") + theme_minimal(base_size = 13)
   })
 }
-
-shinyApp(ui, server)
